@@ -939,13 +939,25 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 		return nil
 	}
 
-	authorBytes, _, err := c.GetAuthor(ctx, authorID)
-	if errors.Is(err, statusErr(http.StatusTooManyRequests)) {
-		authorBytes, _, err = c.GetAuthor(ctx, authorID) // Reload if we got a cold cache.
+	// Build on the live author state rather than going through GetAuthor.
+	// While a refresh is in flight GetAuthor intentionally serves the
+	// pre-refresh snapshot, so every batch of works would be merged onto that
+	// same stale base and each write would clobber the previous batch -- only
+	// the final batch would survive.
+	var err error
+	authorBytes, ok := c.cache.Get(ctx, AuthorKey(authorID))
+	if ok && slices.Equal(authorBytes, _missing) {
+		return errNotFound
 	}
-	if err != nil {
-		Log(ctx).Debug("problem loading author for denormalizeWorks", "err", err)
-		return err
+	if !ok {
+		authorBytes, _, err = c.GetAuthor(ctx, authorID)
+		if errors.Is(err, statusErr(http.StatusTooManyRequests)) {
+			authorBytes, _, err = c.GetAuthor(ctx, authorID) // Reload if we got a cold cache.
+		}
+		if err != nil {
+			Log(ctx).Debug("problem loading author for denormalizeWorks", "err", err)
+			return err
+		}
 	}
 
 	old := newETagWriter()

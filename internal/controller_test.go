@@ -506,3 +506,45 @@ func waitForDenorm(ctrl *Controller) {
 		time.Sleep(100 * time.Millisecond)
 	}
 }
+
+func TestDenormalizeBatchesDuringRefresh(t *testing.T) {
+	// While a refresh is in flight GetAuthor serves the pre-refresh snapshot.
+	// Works arrive in several batches; each batch must build on the previous
+	// one rather than on that snapshot, otherwise only the last batch survives.
+
+	ctx := t.Context()
+	getter := NewMockgetter(gomock.NewController(t))
+	cache := newMemoryCache()
+	ctrl, err := NewController(cache, getter, nil, nil)
+	require.NoError(t, err)
+	go ctrl.Run(t.Context())
+
+	authorID := int64(100)
+	authorBytes, err := json.Marshal(AuthorResource{ForeignID: authorID})
+	require.NoError(t, err)
+
+	// Simulate an in-flight refresh: live state plus a pre-refresh snapshot.
+	cache.Set(ctx, AuthorKey(authorID), authorBytes, time.Hour)
+	cache.Set(ctx, refreshAuthorKey(authorID), authorBytes, time.Hour)
+
+	for _, id := range []int64{1, 2, 3} {
+		workBytes, err := json.Marshal(workResource{
+			ForeignID: id,
+			Books:     []bookResource{{ForeignID: id * 1000}},
+		})
+		require.NoError(t, err)
+		getter.EXPECT().GetWork(gomock.Any(), id, nil).Return(workBytes, authorID, nil)
+	}
+
+	// Three separate batches, like refreshAuthor produces for large authors.
+	require.NoError(t, ctrl.denormalizeWorks(ctx, authorID, 1))
+	require.NoError(t, ctrl.denormalizeWorks(ctx, authorID, 2))
+	require.NoError(t, ctrl.denormalizeWorks(ctx, authorID, 3))
+
+	live, ok := cache.Get(ctx, AuthorKey(authorID))
+	require.True(t, ok)
+
+	var author AuthorResource
+	require.NoError(t, json.Unmarshal(live, &author))
+	assert.Len(t, author.Works, 3, "every batch should be kept, not just the last")
+}
