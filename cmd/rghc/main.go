@@ -68,7 +68,7 @@ func (s *server) Run() error {
 
 	hcClient := &http.Client{Transport: hcTransport}
 
-	gql, err := internal.NewBatchedGraphQLClient("https://api.hardcover.app/v1/graphql", hcClient, time.Second, 25 /* Not sure about this */, reg)
+	gql, err := internal.NewBatchedGraphQLClient("https://api.hardcover.app/v1/graphql", hcClient, 1100*time.Millisecond, 10 /* Hardcover charges per top-level field: 60/min, burst 10, 5000/day. The client token-buckets batches to match (see graphql.go) */, reg)
 	if err != nil {
 		return err
 	}

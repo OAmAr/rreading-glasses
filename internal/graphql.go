@@ -34,6 +34,13 @@ type batchedgqlclient struct {
 	every     time.Duration  // every controls how often requests are flushed.
 	metrics   *gqlMetrics    // metrics tracks batches and queries sent.
 
+	// tokens is a token bucket mirroring Hardcover's rate limit, which charges
+	// per top-level field (query), not per request. One token is added every
+	// tick, up to batchSize, and a batch is only sent once there are enough
+	// tokens to cover every query in it. This lets a burst of queries (e.g. a
+	// search) go out at once while the average stays at one query per tick.
+	tokens int
+
 	wrapped graphql.Client
 }
 
@@ -48,6 +55,7 @@ func NewBatchedGraphQLClient(url string, client *http.Client, every time.Duratio
 		queue:     []batchedQuery{},
 		metrics:   newGQLMetrics(reg),
 		every:     every,
+		tokens:    batchSize,
 	}
 
 	go func() {
@@ -89,12 +97,23 @@ func (c *batchedgqlclient) flush(ctx context.Context) {
 
 	c.metrics.batchesWaitingSet(len(c.queue))
 
+	// Refill one token per tick, never holding more than one batch's worth.
+	if c.tokens < c.batchSize {
+		c.tokens++
+	}
+
 	if len(c.queue) == 0 {
 		return // Nothing to do yet.
 	}
 
+	// Wait until we can afford every query in the oldest batch.
+	if c.tokens < len(c.queue[0].subscribers) {
+		return
+	}
+
 	// Take our oldest batch off the queue.
 	batch := c.queue[0]
+	c.tokens -= len(batch.subscribers)
 	c.queue = c.queue[1:]
 
 	c.metrics.batchesSentInc()
@@ -140,6 +159,12 @@ func (c *batchedgqlclient) flush(ctx context.Context) {
 		} else if err != nil {
 			// For everything else return the status code to all our subscribers.
 			Log(ctx).Warn("batched query error", "count", len(batch.subscribers), "err", err, "resp.Errors", resp.Errors)
+			if strings.Contains(err.Error(), "429") {
+				// Upstream says we're over budget: empty the bucket so we back off.
+				c.mu.Lock()
+				c.tokens = 0
+				c.mu.Unlock()
+			}
 			for _, sub := range batch.subscribers {
 				sub.respC <- gqlStatusErr(err)
 			}

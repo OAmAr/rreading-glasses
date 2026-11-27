@@ -185,7 +185,7 @@ func NewController(cache cache[[]byte], getter getter, persister persister, reg 
 		c.persister = persister
 	}
 
-	c.refreshG.SetLimit(30)
+	c.refreshG.SetLimit(2) // was 30; Hardcover free tier is 60 queries/min, so keep background author loads from starving searches
 	c.workG.SetLimit(25) // Sure why not.
 
 	return c, nil
