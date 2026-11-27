@@ -91,6 +91,44 @@ type Controller struct {
 	workG errgroup.Group
 
 	metrics *controllerMetrics
+
+	// maxAuthorWorks skips the background catalogue load for authors with more
+	// works than this (summary mills like BookRags list hundreds), unless the
+	// author is in alwaysRefresh. 0 means no limit.
+	maxAuthorWorks int
+	alwaysRefresh  map[int64]bool
+	// budget pauses background catalogue loads when the upstream's daily
+	// allowance runs low, keeping the rest for interactive lookups. nil disables it.
+	budget *DailyBudget
+}
+
+// SetRefreshLimits configures the background author catalogue loads: authors
+// with more than maxWorks works are skipped unless listed in always, and loads
+// pause while budget reports the daily allowance below its reserve.
+func (c *Controller) SetRefreshLimits(maxWorks int, always []int64, budget *DailyBudget) {
+	c.maxAuthorWorks = maxWorks
+	c.alwaysRefresh = map[int64]bool{}
+	for _, id := range always {
+		c.alwaysRefresh[id] = true
+	}
+	c.budget = budget
+}
+
+// waitForBudget blocks background work while the daily allowance is low.
+func (c *Controller) waitForBudget(ctx context.Context) {
+	for {
+		wait := c.budget.BackgroundWait(time.Now())
+		if wait == 0 {
+			return
+		}
+		Log(ctx).Warn("daily allowance low, pausing background author loads",
+			"remaining", c.budget.Remaining(), "resumeIn", wait.Round(time.Minute).String())
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
 }
 
 // getter allows alternative implementations of the core logic to be injected.
@@ -186,7 +224,7 @@ func NewController(cache cache[[]byte], getter getter, persister persister, reg 
 	}
 
 	c.refreshG.SetLimit(2) // was 30; Hardcover free tier is 60 queries/min, so keep background author loads from starving searches
-	c.workG.SetLimit(25) // Sure why not.
+	c.workG.SetLimit(25)   // Sure why not.
 
 	return c, nil
 }
@@ -711,10 +749,31 @@ func (c *Controller) refreshAuthor(ctx context.Context, authorID int64, cachedBy
 	start := time.Now()
 	workIDSToDenormalize := []int64{}
 
+	c.waitForBudget(ctx)
+
+	// List the catalogue first (one query per 100 works) so oversized authors
+	// can be skipped before fetching each work (about two queries per work).
+	limit := c.maxAuthorWorks
+	if limit <= 0 || c.alwaysRefresh[authorID] {
+		limit = 1000 // Some authors (e.g. Wikipedia) have an obscene number of works. Give up.
+	}
+	bookIDs := []int64{}
 	for bookID := range c.getter.GetAuthorBooks(ctx, authorID) {
-		if n > 1000 {
-			Log(ctx).Warn("found too many editions", "authorID", authorID)
-			break // Some authors (e.g. Wikipedia) have an obscene number of works. Give up.
+		bookIDs = append(bookIDs, bookID)
+		if len(bookIDs) > limit {
+			break
+		}
+	}
+	if len(bookIDs) > limit {
+		Log(ctx).Warn("skipping catalogue load: too many works", "authorID", authorID,
+			"limit", limit, "hint", "add the author to ALWAYS_REFRESH_AUTHORS to load them anyway")
+		c.denormC <- edge{kind: refreshDone, parentID: authorID}
+		return
+	}
+
+	for _, bookID := range bookIDs {
+		if n%20 == 0 {
+			c.waitForBudget(ctx)
 		}
 		bookBytes, _, err := c.GetBook(ctx, bookID)
 		if err != nil {

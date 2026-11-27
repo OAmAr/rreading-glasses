@@ -548,3 +548,45 @@ func TestDenormalizeBatchesDuringRefresh(t *testing.T) {
 	require.NoError(t, json.Unmarshal(live, &author))
 	assert.Len(t, author.Works, 3, "every batch should be kept, not just the last")
 }
+
+func TestRefreshSkipsOversizedAuthors(t *testing.T) {
+	// Summary mills like BookRags list hundreds of works. Listing them is cheap
+	// (one query per 100); fetching each costs two, so skip before fetching.
+	getter := NewMockgetter(gomock.NewController(t))
+	ctrl, err := NewController(newMemoryCache(), getter, nil, nil)
+	require.NoError(t, err)
+	go ctrl.Run(t.Context())
+	ctrl.SetRefreshLimits(3, nil, nil)
+
+	authorID := int64(253170)
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(iter.Seq[int64](func(yield func(int64) bool) {
+		for id := int64(1); id <= 5; id++ {
+			if !yield(id) {
+				return
+			}
+		}
+	}))
+	// No GetBook/GetWork expectations: any fetch fails the test.
+	ctrl.refreshAuthor(t.Context(), authorID, nil)
+}
+
+func TestRefreshAllowListLoadsOversizedAuthors(t *testing.T) {
+	getter := NewMockgetter(gomock.NewController(t))
+	ctrl, err := NewController(newMemoryCache(), getter, nil, nil)
+	require.NoError(t, err)
+	go ctrl.Run(t.Context())
+
+	authorID := int64(204214)
+	ctrl.SetRefreshLimits(3, []int64{authorID}, nil)
+
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(iter.Seq[int64](func(yield func(int64) bool) {
+		for id := int64(1); id <= 5; id++ {
+			if !yield(id) {
+				return
+			}
+		}
+	}))
+	// All five are fetched (errors just skip each one).
+	getter.EXPECT().GetBook(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, int64(0), int64(0), errNotFound).Times(5)
+	ctrl.refreshAuthor(t.Context(), authorID, nil)
+}

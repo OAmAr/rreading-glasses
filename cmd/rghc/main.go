@@ -36,6 +36,10 @@ type server struct {
 
 	HardcoverAuth     string `required:"" env:"HARDCOVER_AUTH" xor:"hardcover-auth" help:"Hardcover Authorization header, e.g. 'Bearer ...'"`
 	HardcoverAuthFile []byte `required:"" type:"filecontent" xor:"hardcover-auth" env:"HARDCOVER_AUTH_FILE" help:"File containing the Hardcover Authorization header, e.g. 'Bearer ...'"`
+
+	MaxAuthorWorks       int     `default:"150" env:"MAX_AUTHOR_WORKS" help:"Skip background catalogue loads for authors with more works than this (0 = no limit)."`
+	AlwaysRefreshAuthors []int64 `env:"ALWAYS_REFRESH_AUTHORS" help:"Author IDs to load in full regardless of MAX_AUTHOR_WORKS (comma-separated)."`
+	DailyReserve         int     `default:"1500" env:"HARDCOVER_DAILY_RESERVE" help:"Pause background author loads when fewer than this many daily queries remain (0 = never)."`
 }
 
 func (s *server) Run() error {
@@ -57,12 +61,13 @@ func (s *server) Run() error {
 		s.HardcoverAuth = string(bytes.TrimSpace(s.HardcoverAuthFile))
 	}
 
+	budget := internal.NewDailyBudget(s.DailyReserve)
 	hcTransport := internal.ScopedTransport{
 		Host: s.Upstream,
 		RoundTripper: &internal.HeaderTransport{
 			Key:          "Authorization",
 			Value:        s.HardcoverAuth,
-			RoundTripper: http.DefaultTransport,
+			RoundTripper: internal.BudgetTransport{Budget: budget, RoundTripper: http.DefaultTransport},
 		},
 	}
 
@@ -87,6 +92,7 @@ func (s *server) Run() error {
 	if err != nil {
 		return err
 	}
+	ctrl.SetRefreshLimits(s.MaxAuthorWorks, s.AlwaysRefreshAuthors, budget)
 	h := internal.NewHandler(ctrl)
 	mux := internal.NewMux(h, reg)
 
