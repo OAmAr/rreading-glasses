@@ -90,3 +90,26 @@ func TestAccumulateSlice(t *testing.T) {
 	_, ok := <-consumer
 	assert.False(t, ok)
 }
+
+func TestEdgebufPending(t *testing.T) {
+	// pending counts queued plus in-progress children: popping an edge doesn't
+	// lower it, only marking it done does, and every change is reported.
+	var seen []int
+	buf := &edgebuf{onPending: func(n int) { seen = append(seen, n) }}
+
+	buf.push(edge{kind: workEdge, parentID: 1, childIDs: newSet(int64(10))})
+	buf.push(edge{kind: workEdge, parentID: 1, childIDs: newSet(int64(10), int64(11))}) // merged, adds 1
+	buf.push(edge{kind: refreshDone, parentID: 2})                                      // no children
+	assert.Equal(t, 2, buf.pendingLen())
+
+	e := buf.pop()
+	assert.Equal(t, 0, buf.len(), "popped edge has left the queue")
+	assert.Equal(t, 2, buf.pendingLen(), "but is still being worked on")
+
+	buf.done(e)
+	assert.Equal(t, 0, buf.pendingLen())
+
+	buf.done(buf.pop()) // the refreshDone edge
+	assert.Equal(t, 0, buf.pendingLen())
+	assert.Equal(t, []int{1, 2, 0}, seen)
+}

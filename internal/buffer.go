@@ -92,6 +92,15 @@ type edgebuf struct {
 	works   map[int64]*edge
 	authors map[int64]*edge
 	size    atomic.Int32
+
+	// pending counts children that have been pushed but not yet marked done:
+	// those still queued plus those the consumer is working on. Unlike size it
+	// only drops once the consumer has finished an edge, so it never reads as
+	// waiting after the work is complete, or as empty before it is.
+	pending int
+	// onPending, if set, is called with the new pending count whenever it
+	// changes. It runs under the buffer's lock, so calls arrive in order.
+	onPending func(int)
 }
 
 // push enqueues the edge. If an edge of the same kind was already
@@ -130,15 +139,42 @@ func (b *edgebuf) push(e edge) {
 		panic(fmt.Sprintf("unrecognized edge kind %q", fmt.Sprint(rune(e.kind))))
 	}
 
+	added := len(e.childIDs)
 	if ok {
 		combined := union(existing.childIDs, e.childIDs)
-		b.size.Add(int32(len(combined) - len(existing.childIDs)))
+		added = len(combined) - len(existing.childIDs)
 		existing.childIDs = combined
 	} else {
-		b.size.Add(int32(len(e.childIDs)))
 		b.queue = append(b.queue, &e)
 	}
+	b.size.Add(int32(added))
+	b.addPending(added)
 	b.cond.Signal()
+}
+
+// done marks an edge returned by pop as fully processed.
+func (b *edgebuf) done(e edge) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.addPending(-len(e.childIDs))
+}
+
+// addPending adjusts the pending count. The caller holds b.mu.
+func (b *edgebuf) addPending(delta int) {
+	if delta == 0 {
+		return
+	}
+	b.pending += delta
+	if b.onPending != nil {
+		b.onPending(b.pending)
+	}
+}
+
+// pendingLen returns the number of children pushed but not yet marked done.
+func (b *edgebuf) pendingLen() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.pending
 }
 
 // peek returns the next element if there is one, or false if there isn't.

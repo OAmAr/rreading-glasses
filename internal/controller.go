@@ -847,7 +847,11 @@ func (c *Controller) Run(ctx context.Context) {
 		}
 	}()
 
-	denormBuf := &edgebuf{}
+	// The denormalization gauge counts work that's queued or in progress. It's
+	// updated by the buffer itself: reading the buffer's length after each edge
+	// could run before the buffer had removed that edge, leaving the gauge stuck
+	// at a stale non-zero value once the queue went quiet.
+	denormBuf := &edgebuf{onPending: c.metrics.denormWaitingSet}
 	denorms := accumulate(c.denormC, denormBuf)
 	for edge := range denorms {
 		ctx, cancel := context.WithTimeout(ctx, 1*time.Minute)
@@ -872,7 +876,7 @@ func (c *Controller) Run(ctx context.Context) {
 			}
 		}
 		cancel()
-		c.metrics.denormWaitingSet(denormBuf.len())
+		denormBuf.done(edge)
 	}
 }
 
