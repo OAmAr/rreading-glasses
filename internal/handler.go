@@ -497,6 +497,7 @@ func (h *Handler) getAuthorID(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			// Kick off a refresh.
+			h.ctrl.MarkRequested(ctx, authorID)
 			_, _, err := h.ctrl.GetAuthor(ctx, authorID)
 			if errors.Is(err, errNotFound) {
 				// This author has been deleted, remove the entry.
@@ -512,6 +513,7 @@ func (h *Handler) getAuthorID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.ctrl.MarkRequested(r.Context(), authorID)
 	out, ttl, err := h.ctrl.GetAuthor(r.Context(), authorID)
 	if err != nil {
 		h.error(w, err)

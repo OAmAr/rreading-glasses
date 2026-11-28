@@ -94,7 +94,8 @@ type Controller struct {
 
 	// maxAuthorWorks skips the background catalogue load for authors with more
 	// works than this (summary mills like BookRags list hundreds), unless the
-	// author is in alwaysRefresh. 0 means no limit.
+	// author is requested directly (see MarkRequested) or is in alwaysRefresh.
+	// 0 means no limit.
 	maxAuthorWorks int
 	alwaysRefresh  map[int64]bool
 	// budget pauses background catalogue loads when the upstream's daily
@@ -112,6 +113,46 @@ func (c *Controller) SetRefreshLimits(maxWorks int, always []int64, budget *Dail
 		c.alwaysRefresh[id] = true
 	}
 	c.budget = budget
+}
+
+// _requestedTTL is how long an author counts as requested after the client last
+// asked for it directly. Bookshelf refreshes its authors far more often.
+const _requestedTTL = 60 * 24 * time.Hour
+
+func requestedAuthorKey(authorID int64) string { return fmt.Sprintf("req%d", authorID) }
+func skippedAuthorKey(authorID int64) string   { return fmt.Sprintf("skip%d", authorID) }
+
+// MarkRequested records that the client asked for this author directly, which
+// Bookshelf does only for authors in its library. Their catalogues are always
+// loaded in full: Bookshelf deletes any book missing from the author's works on
+// refresh, so a partial catalogue costs real books. The work cap only applies to
+// authors that come up on the side (search results, a work's co-author).
+//
+// If the author's last catalogue load was skipped for being too large, a full
+// load starts now instead of waiting for the cache to expire.
+func (c *Controller) MarkRequested(ctx context.Context, authorID int64) {
+	if unknownAuthor(authorID) {
+		return
+	}
+	c.cache.Set(ctx, requestedAuthorKey(authorID), []byte{1}, _requestedTTL)
+	if _, ok := c.cache.Get(ctx, skippedAuthorKey(authorID)); !ok {
+		return
+	}
+	_ = c.cache.Delete(ctx, skippedAuthorKey(authorID))
+	cachedBytes, ok := c.cache.Get(ctx, AuthorKey(authorID))
+	if !ok || slices.Equal(cachedBytes, _missing) {
+		return // Not cached: the GetAuthor that follows loads it in full.
+	}
+	Log(ctx).Info("loading the full catalogue of a requested author that was skipped", "authorID", authorID)
+	if err := c.persister.Persist(ctx, authorID, cachedBytes); err != nil {
+		Log(ctx).Warn("problem persisting refresh", "err", err)
+	}
+	go func() { c.refreshC <- refreshAuthor{id: authorID, state: cachedBytes} }()
+}
+
+func (c *Controller) requested(ctx context.Context, authorID int64) bool {
+	_, ok := c.cache.Get(ctx, requestedAuthorKey(authorID))
+	return ok
 }
 
 // waitForBudget blocks background work while the daily allowance is low.
@@ -754,7 +795,7 @@ func (c *Controller) refreshAuthor(ctx context.Context, authorID int64, cachedBy
 	// List the catalogue first (one query per 100 works) so oversized authors
 	// can be skipped before fetching each work (about two queries per work).
 	limit := c.maxAuthorWorks
-	if limit <= 0 || c.alwaysRefresh[authorID] {
+	if limit <= 0 || c.alwaysRefresh[authorID] || c.requested(ctx, authorID) {
 		limit = 1000 // Some authors (e.g. Wikipedia) have an obscene number of works. Give up.
 	}
 	bookIDs := []int64{}
@@ -766,7 +807,8 @@ func (c *Controller) refreshAuthor(ctx context.Context, authorID int64, cachedBy
 	}
 	if len(bookIDs) > limit {
 		Log(ctx).Warn("skipping catalogue load: too many works", "authorID", authorID,
-			"limit", limit, "hint", "add the author to ALWAYS_REFRESH_AUTHORS to load them anyway")
+			"limit", limit, "hint", "loaded in full once the client requests this author")
+		c.cache.Set(ctx, skippedAuthorKey(authorID), []byte{1}, _authorTTL*2)
 		c.denormC <- edge{kind: refreshDone, parentID: authorID}
 		return
 	}

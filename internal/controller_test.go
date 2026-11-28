@@ -471,7 +471,8 @@ func TestMergedWorks(t *testing.T) {
 	getter.EXPECT().GetWork(gomock.Any(), mergedID, nil).Return(workBytes, authorID, nil)
 
 	getter.EXPECT().GetAuthor(gomock.Any(), authorID).Return(authorBytes, nil)
-	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(nil)
+	// An empty catalogue, not nil: the background refresh ranges over it.
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(iter.Seq[int64](func(func(int64) bool) {})).AnyTimes()
 
 	err = ctrl.denormalizeWorks(ctx, authorID, workID, mergedID)
 	require.NoError(t, err)
@@ -589,4 +590,74 @@ func TestRefreshAllowListLoadsOversizedAuthors(t *testing.T) {
 	// All five are fetched (errors just skip each one).
 	getter.EXPECT().GetBook(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, int64(0), int64(0), errNotFound).Times(5)
 	ctrl.refreshAuthor(t.Context(), authorID, nil)
+}
+
+func TestRefreshRequestedAuthorLoadsInFull(t *testing.T) {
+	// An author the client asked for directly is in its library: Bookshelf
+	// deletes books missing from a partial catalogue, so load it all.
+	getter := NewMockgetter(gomock.NewController(t))
+	ctrl, err := NewController(newMemoryCache(), getter, nil, nil)
+	require.NoError(t, err)
+	go ctrl.Run(t.Context())
+	ctrl.SetRefreshLimits(3, nil, nil)
+
+	authorID := int64(78661)
+	ctrl.MarkRequested(t.Context(), authorID)
+
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(iter.Seq[int64](func(yield func(int64) bool) {
+		for id := int64(1); id <= 5; id++ {
+			if !yield(id) {
+				return
+			}
+		}
+	}))
+	getter.EXPECT().GetBook(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, int64(0), int64(0), errNotFound).Times(5)
+	ctrl.refreshAuthor(t.Context(), authorID, nil)
+}
+
+func TestMarkRequestedReloadsSkippedAuthor(t *testing.T) {
+	// An author skipped while unrequested is reloaded as soon as it's requested.
+	getter := NewMockgetter(gomock.NewController(t))
+	cache := newMemoryCache()
+	ctrl, err := NewController(cache, getter, nil, nil)
+	require.NoError(t, err)
+	go ctrl.Run(t.Context())
+	ctrl.SetRefreshLimits(3, nil, nil)
+
+	authorID := int64(78661)
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), authorID).Return(iter.Seq[int64](func(yield func(int64) bool) {
+		for id := int64(1); id <= 5; id++ {
+			if !yield(id) {
+				return
+			}
+		}
+	})).Times(2)
+
+	ctrl.refreshAuthor(t.Context(), authorID, nil) // skipped: not requested yet
+	_, skipped := cache.Get(t.Context(), skippedAuthorKey(authorID))
+	require.True(t, skipped)
+
+	authorBytes, err := json.Marshal(AuthorResource{ForeignID: authorID})
+	require.NoError(t, err)
+	cache.Set(t.Context(), AuthorKey(authorID), authorBytes, time.Hour)
+
+	fetched := make(chan int64, 5)
+	getter.EXPECT().GetBook(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, bookID int64, _ editionsCallback) ([]byte, int64, int64, error) {
+			fetched <- bookID
+			return nil, 0, 0, errNotFound
+		}).Times(5)
+
+	ctrl.MarkRequested(t.Context(), authorID) // now a full load starts
+
+	for range 5 {
+		select {
+		case <-fetched:
+		case <-time.After(5 * time.Second):
+			t.Fatal("full catalogue load didn't start")
+		}
+	}
+	_, skipped = cache.Get(t.Context(), skippedAuthorKey(authorID))
+	assert.False(t, skipped)
+	_ = ctrl.refreshG.Wait()
 }
