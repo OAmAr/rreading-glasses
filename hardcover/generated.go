@@ -151,6 +151,8 @@ type DefaultEditions struct {
 	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
 	// An array relationship
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+	// An array relationship
+	English []DefaultEditionsEnglishEditions `json:"english"`
 }
 
 // GetId returns DefaultEditions.Id, and is useful for accessing the field via an interface.
@@ -181,6 +183,9 @@ func (v *DefaultEditions) GetDefault_ebook_edition() DefaultEditionsDefault_eboo
 
 // GetFallback returns DefaultEditions.Fallback, and is useful for accessing the field via an interface.
 func (v *DefaultEditions) GetFallback() []DefaultEditionsFallbackEditions { return v.Fallback }
+
+// GetEnglish returns DefaultEditions.English, and is useful for accessing the field via an interface.
+func (v *DefaultEditions) GetEnglish() []DefaultEditionsEnglishEditions { return v.English }
 
 // DefaultEditionsContributions includes the requested fields of the GraphQL type contributions.
 // The GraphQL type's documentation follows.
@@ -251,12 +256,19 @@ func (v *DefaultEditionsContributions) __premarshalJSON() (*__premarshalDefaultE
 // columns and relationships of "editions"
 type DefaultEditionsDefault_audio_editionEditions struct {
 	Id int64 `json:"id"`
+	// An object relationship
+	Language DefaultEditionsDefault_audio_editionEditionsLanguageLanguages `json:"language"`
 	// An array relationship
 	Contributions []DefaultEditionsDefault_audio_editionEditionsContributions `json:"contributions"`
 }
 
 // GetId returns DefaultEditionsDefault_audio_editionEditions.Id, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_audio_editionEditions) GetId() int64 { return v.Id }
+
+// GetLanguage returns DefaultEditionsDefault_audio_editionEditions.Language, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_audio_editionEditions) GetLanguage() DefaultEditionsDefault_audio_editionEditionsLanguageLanguages {
+	return v.Language
+}
 
 // GetContributions returns DefaultEditionsDefault_audio_editionEditions.Contributions, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_audio_editionEditions) GetContributions() []DefaultEditionsDefault_audio_editionEditionsContributions {
@@ -328,18 +340,38 @@ func (v *DefaultEditionsDefault_audio_editionEditionsContributions) __premarshal
 	return &retval, nil
 }
 
+// DefaultEditionsDefault_audio_editionEditionsLanguageLanguages includes the requested fields of the GraphQL type languages.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "languages"
+type DefaultEditionsDefault_audio_editionEditionsLanguageLanguages struct {
+	Code3 string `json:"code3"`
+}
+
+// GetCode3 returns DefaultEditionsDefault_audio_editionEditionsLanguageLanguages.Code3, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_audio_editionEditionsLanguageLanguages) GetCode3() string {
+	return v.Code3
+}
+
 // DefaultEditionsDefault_cover_editionEditions includes the requested fields of the GraphQL type editions.
 // The GraphQL type's documentation follows.
 //
 // columns and relationships of "editions"
 type DefaultEditionsDefault_cover_editionEditions struct {
 	Id int64 `json:"id"`
+	// An object relationship
+	Language DefaultEditionsDefault_cover_editionEditionsLanguageLanguages `json:"language"`
 	// An array relationship
 	Contributions []DefaultEditionsDefault_cover_editionEditionsContributions `json:"contributions"`
 }
 
 // GetId returns DefaultEditionsDefault_cover_editionEditions.Id, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_cover_editionEditions) GetId() int64 { return v.Id }
+
+// GetLanguage returns DefaultEditionsDefault_cover_editionEditions.Language, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_cover_editionEditions) GetLanguage() DefaultEditionsDefault_cover_editionEditionsLanguageLanguages {
+	return v.Language
+}
 
 // GetContributions returns DefaultEditionsDefault_cover_editionEditions.Contributions, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_cover_editionEditions) GetContributions() []DefaultEditionsDefault_cover_editionEditionsContributions {
@@ -411,18 +443,38 @@ func (v *DefaultEditionsDefault_cover_editionEditionsContributions) __premarshal
 	return &retval, nil
 }
 
+// DefaultEditionsDefault_cover_editionEditionsLanguageLanguages includes the requested fields of the GraphQL type languages.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "languages"
+type DefaultEditionsDefault_cover_editionEditionsLanguageLanguages struct {
+	Code3 string `json:"code3"`
+}
+
+// GetCode3 returns DefaultEditionsDefault_cover_editionEditionsLanguageLanguages.Code3, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_cover_editionEditionsLanguageLanguages) GetCode3() string {
+	return v.Code3
+}
+
 // DefaultEditionsDefault_ebook_editionEditions includes the requested fields of the GraphQL type editions.
 // The GraphQL type's documentation follows.
 //
 // columns and relationships of "editions"
 type DefaultEditionsDefault_ebook_editionEditions struct {
 	Id int64 `json:"id"`
+	// An object relationship
+	Language DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages `json:"language"`
 	// An array relationship
 	Contributions []DefaultEditionsDefault_ebook_editionEditionsContributions `json:"contributions"`
 }
 
 // GetId returns DefaultEditionsDefault_ebook_editionEditions.Id, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_ebook_editionEditions) GetId() int64 { return v.Id }
+
+// GetLanguage returns DefaultEditionsDefault_ebook_editionEditions.Language, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_ebook_editionEditions) GetLanguage() DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages {
+	return v.Language
+}
 
 // GetContributions returns DefaultEditionsDefault_ebook_editionEditions.Contributions, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_ebook_editionEditions) GetContributions() []DefaultEditionsDefault_ebook_editionEditionsContributions {
@@ -494,18 +546,38 @@ func (v *DefaultEditionsDefault_ebook_editionEditionsContributions) __premarshal
 	return &retval, nil
 }
 
+// DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages includes the requested fields of the GraphQL type languages.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "languages"
+type DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages struct {
+	Code3 string `json:"code3"`
+}
+
+// GetCode3 returns DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages.Code3, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_ebook_editionEditionsLanguageLanguages) GetCode3() string {
+	return v.Code3
+}
+
 // DefaultEditionsDefault_physical_editionEditions includes the requested fields of the GraphQL type editions.
 // The GraphQL type's documentation follows.
 //
 // columns and relationships of "editions"
 type DefaultEditionsDefault_physical_editionEditions struct {
 	Id int64 `json:"id"`
+	// An object relationship
+	Language DefaultEditionsDefault_physical_editionEditionsLanguageLanguages `json:"language"`
 	// An array relationship
 	Contributions []DefaultEditionsDefault_physical_editionEditionsContributions `json:"contributions"`
 }
 
 // GetId returns DefaultEditionsDefault_physical_editionEditions.Id, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_physical_editionEditions) GetId() int64 { return v.Id }
+
+// GetLanguage returns DefaultEditionsDefault_physical_editionEditions.Language, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_physical_editionEditions) GetLanguage() DefaultEditionsDefault_physical_editionEditionsLanguageLanguages {
+	return v.Language
+}
 
 // GetContributions returns DefaultEditionsDefault_physical_editionEditions.Contributions, and is useful for accessing the field via an interface.
 func (v *DefaultEditionsDefault_physical_editionEditions) GetContributions() []DefaultEditionsDefault_physical_editionEditionsContributions {
@@ -571,6 +643,102 @@ func (v *DefaultEditionsDefault_physical_editionEditionsContributions) MarshalJS
 
 func (v *DefaultEditionsDefault_physical_editionEditionsContributions) __premarshalJSON() (*__premarshalDefaultEditionsDefault_physical_editionEditionsContributions, error) {
 	var retval __premarshalDefaultEditionsDefault_physical_editionEditionsContributions
+
+	retval.Contribution = v.Contributions.Contribution
+	retval.Author = v.Contributions.Author
+	return &retval, nil
+}
+
+// DefaultEditionsDefault_physical_editionEditionsLanguageLanguages includes the requested fields of the GraphQL type languages.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "languages"
+type DefaultEditionsDefault_physical_editionEditionsLanguageLanguages struct {
+	Code3 string `json:"code3"`
+}
+
+// GetCode3 returns DefaultEditionsDefault_physical_editionEditionsLanguageLanguages.Code3, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsDefault_physical_editionEditionsLanguageLanguages) GetCode3() string {
+	return v.Code3
+}
+
+// DefaultEditionsEnglishEditions includes the requested fields of the GraphQL type editions.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "editions"
+type DefaultEditionsEnglishEditions struct {
+	Id int64 `json:"id"`
+	// An array relationship
+	Contributions []DefaultEditionsEnglishEditionsContributions `json:"contributions"`
+}
+
+// GetId returns DefaultEditionsEnglishEditions.Id, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsEnglishEditions) GetId() int64 { return v.Id }
+
+// GetContributions returns DefaultEditionsEnglishEditions.Contributions, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsEnglishEditions) GetContributions() []DefaultEditionsEnglishEditionsContributions {
+	return v.Contributions
+}
+
+// DefaultEditionsEnglishEditionsContributions includes the requested fields of the GraphQL type contributions.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "contributions"
+type DefaultEditionsEnglishEditionsContributions struct {
+	Contributions `json:"-"`
+}
+
+// GetContribution returns DefaultEditionsEnglishEditionsContributions.Contribution, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsEnglishEditionsContributions) GetContribution() string {
+	return v.Contributions.Contribution
+}
+
+// GetAuthor returns DefaultEditionsEnglishEditionsContributions.Author, and is useful for accessing the field via an interface.
+func (v *DefaultEditionsEnglishEditionsContributions) GetAuthor() ContributionsAuthorAuthors {
+	return v.Contributions.Author
+}
+
+func (v *DefaultEditionsEnglishEditionsContributions) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*DefaultEditionsEnglishEditionsContributions
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.DefaultEditionsEnglishEditionsContributions = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.Contributions)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalDefaultEditionsEnglishEditionsContributions struct {
+	Contribution string `json:"contribution"`
+
+	Author ContributionsAuthorAuthors `json:"author"`
+}
+
+func (v *DefaultEditionsEnglishEditionsContributions) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *DefaultEditionsEnglishEditionsContributions) __premarshalJSON() (*__premarshalDefaultEditionsEnglishEditionsContributions, error) {
+	var retval __premarshalDefaultEditionsEnglishEditionsContributions
 
 	retval.Contribution = v.Contributions.Contribution
 	retval.Author = v.Contributions.Author
@@ -922,6 +1090,11 @@ func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetFallbac
 	return v.DefaultEditions.Fallback
 }
 
+// GetEnglish returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.English, and is useful for accessing the field via an interface.
+func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetEnglish() []DefaultEditionsEnglishEditions {
+	return v.DefaultEditions.English
+}
+
 func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -965,6 +1138,8 @@ type __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks str
 	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
 
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+
+	English []DefaultEditionsEnglishEditions `json:"english"`
 }
 
 func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) MarshalJSON() ([]byte, error) {
@@ -987,6 +1162,7 @@ func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) __premarsh
 	retval.Default_cover_edition = v.DefaultEditions.Default_cover_edition
 	retval.Default_ebook_edition = v.DefaultEditions.Default_ebook_edition
 	retval.Fallback = v.DefaultEditions.Fallback
+	retval.English = v.DefaultEditions.English
 	return &retval, nil
 }
 
@@ -1280,6 +1456,11 @@ func (v *GetEditionEditions_by_pkEditionsBookBooks) GetFallback() []DefaultEditi
 	return v.WorkInfo.DefaultEditions.Fallback
 }
 
+// GetEnglish returns GetEditionEditions_by_pkEditionsBookBooks.English, and is useful for accessing the field via an interface.
+func (v *GetEditionEditions_by_pkEditionsBookBooks) GetEnglish() []DefaultEditionsEnglishEditions {
+	return v.WorkInfo.DefaultEditions.English
+}
+
 func (v *GetEditionEditions_by_pkEditionsBookBooks) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -1343,6 +1524,8 @@ type __premarshalGetEditionEditions_by_pkEditionsBookBooks struct {
 	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
 
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+
+	English []DefaultEditionsEnglishEditions `json:"english"`
 }
 
 func (v *GetEditionEditions_by_pkEditionsBookBooks) MarshalJSON() ([]byte, error) {
@@ -1375,6 +1558,7 @@ func (v *GetEditionEditions_by_pkEditionsBookBooks) __premarshalJSON() (*__prema
 	retval.Default_cover_edition = v.WorkInfo.DefaultEditions.Default_cover_edition
 	retval.Default_ebook_edition = v.WorkInfo.DefaultEditions.Default_ebook_edition
 	retval.Fallback = v.WorkInfo.DefaultEditions.Fallback
+	retval.English = v.WorkInfo.DefaultEditions.English
 	return &retval, nil
 }
 
@@ -1554,6 +1738,11 @@ func (v *GetWorkBooks_by_pkBooks) GetFallback() []DefaultEditionsFallbackEdition
 	return v.WorkInfo.DefaultEditions.Fallback
 }
 
+// GetEnglish returns GetWorkBooks_by_pkBooks.English, and is useful for accessing the field via an interface.
+func (v *GetWorkBooks_by_pkBooks) GetEnglish() []DefaultEditionsEnglishEditions {
+	return v.WorkInfo.DefaultEditions.English
+}
+
 func (v *GetWorkBooks_by_pkBooks) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -1619,6 +1808,8 @@ type __premarshalGetWorkBooks_by_pkBooks struct {
 	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
 
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+
+	English []DefaultEditionsEnglishEditions `json:"english"`
 }
 
 func (v *GetWorkBooks_by_pkBooks) MarshalJSON() ([]byte, error) {
@@ -1652,6 +1843,7 @@ func (v *GetWorkBooks_by_pkBooks) __premarshalJSON() (*__premarshalGetWorkBooks_
 	retval.Default_cover_edition = v.WorkInfo.DefaultEditions.Default_cover_edition
 	retval.Default_ebook_edition = v.WorkInfo.DefaultEditions.Default_ebook_edition
 	retval.Fallback = v.WorkInfo.DefaultEditions.Fallback
+	retval.English = v.WorkInfo.DefaultEditions.English
 	return &retval, nil
 }
 
@@ -1960,6 +2152,9 @@ func (v *WorkInfo) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editi
 // GetFallback returns WorkInfo.Fallback, and is useful for accessing the field via an interface.
 func (v *WorkInfo) GetFallback() []DefaultEditionsFallbackEditions { return v.DefaultEditions.Fallback }
 
+// GetEnglish returns WorkInfo.English, and is useful for accessing the field via an interface.
+func (v *WorkInfo) GetEnglish() []DefaultEditionsEnglishEditions { return v.DefaultEditions.English }
+
 func (v *WorkInfo) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -2023,6 +2218,8 @@ type __premarshalWorkInfo struct {
 	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
 
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+
+	English []DefaultEditionsEnglishEditions `json:"english"`
 }
 
 func (v *WorkInfo) MarshalJSON() ([]byte, error) {
@@ -2055,6 +2252,7 @@ func (v *WorkInfo) __premarshalJSON() (*__premarshalWorkInfo, error) {
 	retval.Default_cover_edition = v.DefaultEditions.Default_cover_edition
 	retval.Default_ebook_edition = v.DefaultEditions.Default_ebook_edition
 	retval.Fallback = v.DefaultEditions.Fallback
+	retval.English = v.DefaultEditions.English
 	return &retval, nil
 }
 
@@ -2256,30 +2454,48 @@ fragment DefaultEditions on books {
 	}
 	default_audio_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_physical_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_cover_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_ebook_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	fallback: editions(order_by: {id:desc}, limit: 1) {
 		id
+	}
+	english: editions(where: {language:{code3:{_eq:"eng"}},audio_seconds:{_is_null:true}}, order_by: {users_count:desc}, limit: 1) {
+		id
+		contributions {
+			... Contributions
+		}
 	}
 }
 `
@@ -2377,30 +2593,48 @@ fragment DefaultEditions on books {
 	}
 	default_audio_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_physical_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_cover_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_ebook_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	fallback: editions(order_by: {id:desc}, limit: 1) {
 		id
+	}
+	english: editions(where: {language:{code3:{_eq:"eng"}},audio_seconds:{_is_null:true}}, order_by: {users_count:desc}, limit: 1) {
+		id
+		contributions {
+			... Contributions
+		}
 	}
 }
 fragment Contributions on contributions {
@@ -2594,30 +2828,48 @@ fragment DefaultEditions on books {
 	}
 	default_audio_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_physical_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_cover_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	default_ebook_edition {
 		id
+		language {
+			code3
+		}
 		contributions {
 			... Contributions
 		}
 	}
 	fallback: editions(order_by: {id:desc}, limit: 1) {
 		id
+	}
+	english: editions(where: {language:{code3:{_eq:"eng"}},audio_seconds:{_is_null:true}}, order_by: {users_count:desc}, limit: 1) {
+		id
+		contributions {
+			... Contributions
+		}
 	}
 }
 fragment Contributions on contributions {

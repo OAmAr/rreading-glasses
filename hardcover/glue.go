@@ -21,6 +21,10 @@ func AsContributions(c any) []Contributions {
 		for _, cc := range s {
 			result = append(result, cc.Contributions)
 		}
+	case []DefaultEditionsEnglishEditionsContributions:
+		for _, cc := range s {
+			result = append(result, cc.Contributions)
+		}
 	case []DefaultEditionsDefault_ebook_editionEditionsContributions:
 		for _, cc := range s {
 			result = append(result, cc.Contributions)

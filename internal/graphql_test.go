@@ -82,30 +82,48 @@ fragment DefaultEditions on books {
   }
   default_audio_edition {
     id
+    language {
+      code3
+    }
     contributions {
       ...Contributions
     }
   }
   default_physical_edition {
     id
+    language {
+      code3
+    }
     contributions {
       ...Contributions
     }
   }
   default_cover_edition {
     id
+    language {
+      code3
+    }
     contributions {
       ...Contributions
     }
   }
   default_ebook_edition {
     id
+    language {
+      code3
+    }
     contributions {
       ...Contributions
     }
   }
   fallback: editions(order_by: {id: desc}, limit: 1) {
     id
+  }
+  english: editions(where: {language: {code3: {_eq: "eng"}}, audio_seconds: {_is_null: true}}, order_by: {users_count: desc}, limit: 1) {
+    id
+    contributions {
+      ...Contributions
+    }
   }
 }
 fragment EditionInfo on editions {

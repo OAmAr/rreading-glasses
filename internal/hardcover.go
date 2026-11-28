@@ -382,6 +382,18 @@ func (g *HCGetter) Recommendations(ctx context.Context, page int64) (Recommentat
 	return RecommentationsResource{WorkIDs: recommended.Books_trending.WorkIDs}, nil
 }
 
+// preferredLanguage is the language (ISO 639-2) an edition is picked in when a
+// work has one. Hardcover's default cover edition is whichever edition's cover
+// it shows, in any language, so without this Bookshelf could end up wanting an
+// Italian or Czech edition and reject English releases as a poor match.
+const preferredLanguage = "eng"
+
+type editionCandidate struct {
+	id            int64
+	language      string
+	contributions []hardcover.Contributions
+}
+
 func bestHardcoverEdition(defaults hardcover.DefaultEditions, expectedAuthorID int64) int64 {
 	author, err := bestAuthor(hardcover.AsContributions(defaults.Contributions))
 	if err != nil {
@@ -393,35 +405,35 @@ func bestHardcoverEdition(defaults hardcover.DefaultEditions, expectedAuthorID i
 		return 0
 	}
 
-	cover := defaults.Default_cover_edition
-	if cover.Id != 0 {
-		coverAuthor, _ := bestAuthor(hardcover.AsContributions(cover.Contributions))
-		if coverAuthor.Id == author.Id {
-			return cover.Id
+	ebook := editionCandidate{defaults.Default_ebook_edition.Id, defaults.Default_ebook_edition.Language.Code3, hardcover.AsContributions(defaults.Default_ebook_edition.Contributions)}
+	cover := editionCandidate{defaults.Default_cover_edition.Id, defaults.Default_cover_edition.Language.Code3, hardcover.AsContributions(defaults.Default_cover_edition.Contributions)}
+	physical := editionCandidate{defaults.Default_physical_edition.Id, defaults.Default_physical_edition.Language.Code3, hardcover.AsContributions(defaults.Default_physical_edition.Contributions)}
+	audio := editionCandidate{defaults.Default_audio_edition.Id, defaults.Default_audio_edition.Language.Code3, hardcover.AsContributions(defaults.Default_audio_edition.Contributions)}
+	candidates := []editionCandidate{ebook, cover, physical}
+	for _, e := range defaults.English {
+		candidates = append(candidates, editionCandidate{e.Id, preferredLanguage, hardcover.AsContributions(e.Contributions)})
+	}
+	candidates = append(candidates, audio)
+
+	byAuthor := func(e editionCandidate) bool {
+		if e.id == 0 {
+			return false
+		}
+		a, _ := bestAuthor(e.contributions)
+		return a.Id == author.Id
+	}
+
+	// First choice: an edition in the preferred language, ebook first.
+	for _, e := range candidates {
+		if e.language == preferredLanguage && byAuthor(e) {
+			return e.id
 		}
 	}
 
-	ebook := defaults.Default_ebook_edition
-	if ebook.Id != 0 {
-		ebookAuthor, _ := bestAuthor(hardcover.AsContributions(ebook.Contributions))
-		if ebookAuthor.Id == author.Id {
-			return ebook.Id
-		}
-	}
-
-	audio := defaults.Default_cover_edition
-	if audio.Id != 0 {
-		audioAuthor, _ := bestAuthor(hardcover.AsContributions(audio.Contributions))
-		if audioAuthor.Id == author.Id {
-			return audio.Id
-		}
-	}
-
-	physical := defaults.Default_physical_edition
-	if physical.Id != 0 {
-		physicalAuthor, _ := bestAuthor(hardcover.AsContributions(physical.Contributions))
-		if physicalAuthor.Id == author.Id {
-			return physical.Id
+	// Otherwise the defaults in their usual order, whatever the language.
+	for _, e := range []editionCandidate{cover, ebook, physical} {
+		if byAuthor(e) {
+			return e.id
 		}
 	}
 
